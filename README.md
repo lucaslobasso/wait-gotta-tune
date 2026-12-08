@@ -2,7 +2,8 @@
 
 [![Deploy web](https://github.com/lucaslobasso/wait-gotta-tune/actions/workflows/pages.yml/badge.svg)](https://github.com/lucaslobasso/wait-gotta-tune/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Android%20(soon)%20%7C%20iOS%20via%20Safari-lightgrey.svg)](#use-it)
+[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Android%20APK%20%7C%20iOS%20via%20Safari-lightgrey.svg)](#use-it)
+[![Release](https://img.shields.io/github/v/release/lucaslobasso/wait-gotta-tune)](https://github.com/lucaslobasso/wait-gotta-tune/releases/latest)
 [![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-000020.svg)](https://expo.dev)
 
 <p align="center">
@@ -17,7 +18,7 @@
 
 A simple tuner for the moment right before you play. Open the page, allow the microphone, and play: a chromatic **Auto** mode shows the nearest note, and **Guitar**, **Bass** and **Ukulele** modes walk you through the strings with an arrow that says which way to turn the peg. No account, no ads, and the audio never leaves your device.
 
-**[Use it](#use-it) · [Features](#features) · [How it looks](#how-it-looks) · [Privacy](#privacy) · [Run from source](#run-from-source) · [How it works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)**
+**[Use it](#use-it) · [Android](#install-on-android) · [Features](#features) · [How it looks](#how-it-looks) · [Privacy](#privacy) · [Run from source](#run-from-source) · [How it works](#how-it-works) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)**
 
 ## Use it
 
@@ -25,7 +26,17 @@ A simple tuner for the moment right before you play. Open the page, allow the mi
 | --- | --- |
 | **Web** (desktop and Android) | Open **[lucaslobasso.github.io/wait-gotta-tune](https://lucaslobasso.github.io/wait-gotta-tune/)** in Chrome, Edge, Firefox or Safari and allow the microphone. |
 | **iPhone / iPad** | The same link in Safari. Share → *Add to Home Screen* to open it like an app. |
-| **Android app** | Coming soon (an APK on the [Releases](https://github.com/lucaslobasso/wait-gotta-tune/releases) page). Until then, use the web version. |
+| **Android app** | Download the APK from the [latest release](https://github.com/lucaslobasso/wait-gotta-tune/releases/latest). See [Install on Android](#install-on-android). |
+
+## Install on Android
+
+1. On your phone, open the [latest release](https://github.com/lucaslobasso/wait-gotta-tune/releases/latest) and download `wait-gotta-tune-<version>.apk`.
+2. Open the downloaded file. Android will ask you to allow installs from this source (your browser or file manager): turn on **Allow from this source**, go back and tap **Install**. This setting is called *Install unknown apps* and can be turned off again afterwards.
+3. Open **Wait, Gotta Tune!** and allow the microphone when asked.
+
+To update, download the newer APK and install it over the old one; your data is kept. The APK is signed with a development key (the standard React Native debug key, not a Play Store key). That is fine for sideloading, and it is the same key every release, so updates install cleanly. It is not on Google Play and is not verified by Play Protect, which may show a warning.
+
+The APK is built by [GitHub Actions](.github/workflows/android.yml) from this repository, with no Expo account involved.
 
 ## Features
 
@@ -76,20 +87,16 @@ npm run screenshots  # rebuild and recapture the pictures in docs/ (needs Edge, 
 A push to `main` deploys the web build to GitHub Pages (`.github/workflows/pages.yml`), under `/wait-gotta-tune`.
 
 <details>
-<summary><b>Android and iOS builds</b></summary>
+<summary><b>Build the Android APK yourself</b></summary>
 
-The app uses a native microphone module, so Expo Go cannot run it; it needs a development build from [EAS](https://docs.expo.dev/build/introduction/):
+You need JDK 17 and the Android SDK. The app uses a native microphone module, so Expo Go cannot run it.
 
 ```sh
-npm i -g eas-cli
-eas login
-eas init
-eas build -p android --profile development   # dev client APK; then: npx expo start --dev-client
-eas build -p android --profile preview       # standalone APK
-eas build -p ios --profile development       # needs a paid Apple Developer account
+npx expo prebuild -p android
+cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
-The native microphone path has not been tested on a real device yet.
+Pushing a `v*` tag runs the same steps in GitHub Actions and attaches the APK to the release. iOS needs a paid Apple Developer account for a native build; use the web version in Safari instead.
 
 </details>
 
@@ -119,7 +126,7 @@ The code layout and the rules it follows are in [`CLAUDE.md`](CLAUDE.md).
 
 Issues and pull requests are welcome. Run `npm run check` before opening a PR, and see [`CLAUDE.md`](CLAUDE.md) for the rules the code follows (foreground only, audio never leaves the device, pure pitch code, all tuning constants in `src/tuner/config.ts`). A new instrument is one more profile in `src/music/tuningProfile.ts`.
 
-Especially useful: reports from real instruments and phones (the string check and the native builds have only been tested with synthetic audio).
+Especially useful: reports from real instruments and phones (the string check and the Android app have only been tested with synthetic audio).
 
 ## License
 
