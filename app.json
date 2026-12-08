@@ -56,7 +56,8 @@
           "androidPermissions": ["android.permission.RECORD_AUDIO"],
           "androidForegroundService": false
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,

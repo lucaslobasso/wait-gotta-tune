@@ -34,7 +34,9 @@ A simple tuner for the moment right before you play. Open the page, allow the mi
 2. Open the downloaded file. Android will ask you to allow installs from this source (your browser or file manager): turn on **Allow from this source**, go back and tap **Install**. This setting is called *Install unknown apps* and can be turned off again afterwards.
 3. Open **Wait, Gotta Tune!** and allow the microphone when asked.
 
-To update, download the newer APK and install it over the old one; your data is kept. The APK is signed with a development key (the standard React Native debug key, not a Play Store key). That is fine for sideloading, and it is the same key every release, so updates install cleanly. It is not on Google Play and is not verified by Play Protect, which may show a warning.
+To update, download the newer APK and install it over the old one; your data is kept. Releases from v0.2.1 on are signed with a dedicated release key (not on Google Play, so Play Protect may still show a warning), and every later release uses the same key, so updates install cleanly.
+
+**Upgrading from an earlier APK:** versions before v0.2.1 were signed with the standard React Native debug key. Because the signature changed, Android will refuse to install over them: **uninstall the old app once**, then install the new APK. After that, updates install normally.
 
 The APK is built by [GitHub Actions](.github/workflows/android.yml) from this repository, with no Expo account involved.
 
@@ -96,7 +98,7 @@ npx expo prebuild -p android
 cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
-Pushing a `v*` tag runs the same steps in GitHub Actions and attaches the APK to the release. iOS needs a paid Apple Developer account for a native build; use the web version in Safari instead.
+Pushing a `v*` tag runs the same steps in GitHub Actions and attaches the APK to the release. To sign with your own key, run `scripts/setup-release-key.ps1` once: it creates a keystore outside the repo and stores it as the repo secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` (without them the workflow signs with the debug key and warns). iOS needs a paid Apple Developer account for a native build; use the web version in Safari instead.
 
 </details>
 
