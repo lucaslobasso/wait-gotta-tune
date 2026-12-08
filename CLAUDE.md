@@ -1,7 +1,7 @@
 # Wait, Gotta Tune! (`wait-gotta-tune`)
 
 A simple chromatic tuner for web, Android and iOS from one Expo SDK 58 (React Native, TypeScript) codebase. One screen with four modes. **Auto** shows the nearest note big, with one small neighbouring note beside it on the side the pitch leans to (below on the left when flat, above on the right when sharp); there is no note strip and no cents gauge in any mode (the user found them confusing). **Guitar / Bass / Ukulele** show the instrument's strings as horizontal lines (string 1, the thinnest, at the top; note and octave on the left); the user selects a string, an arrow says which way to tune it (too low = blue up arrow on the left of the note, too high = amber down arrow on its right), and after it has rung in tune for 3 seconds the tuner moves to the next string that is not done. In every mode the background shifts from its dark blue to green as the pitch nears the note, and a Stop button releases the microphone while listening. **Check all strings** (beta, instrument modes): the user plucks every string once, from the thickest to string 1, about 0.2 to 0.8 s apart; each pluck heard is taken as the next string in that order, each string gets a verdict (in tune / cents flat / cents sharp / no clear pitch), the ones that passed are disabled and the first one that is off is selected; "Enable skipped strings" re-enables them.
-Web is hosted on GitHub Pages (public repo). Android is built with EAS and installed on a phone. iOS is covered by the web build in Safari until there is an Apple Developer account.
+Web is hosted on GitHub Pages (public repo). The Android APK is built by GitHub Actions (`.github/workflows/android.yml`, no EAS) on a `v*` tag and attached to the release; it is signed with a release key from repo secrets (see Android signing). iOS is covered by the web build in Safari until there is an Apple Developer account.
 Skills: none (code repo, edited deliberately).
 
 ## Hard rules
@@ -12,7 +12,7 @@ Skills: none (code repo, edited deliberately).
 - **All tuning constants live in `src/tuner/config.ts`.** Smoothing happens on fractional MIDI numbers, never on Hz.
 - **Frequency gate before clarity.** pitchy often reports high clarity on plain noise, but only below 28 Hz; the 28–1600 Hz gate in the smoother is what prevents ghost notes. Do not use pitchy's `minVolumeDecibels` (it is wrong by a factor of two in dB).
 - **Animated values, not React state, per audio frame.** `useTuner` writes shared values (`.get()`/`.set()`, the React Compiler is on) on every detection and only sets React state when the visible text changes.
-- **Native dependency changes need a new EAS build** (limited free quota): ask first. JS-only changes do not.
+- **Never commit the release keystore or its passwords.** They live in the user's `Documents\keys` folder and in repo secrets only.
 - **The string check tells strings apart by order, never by pitch**, and never uses `detectPitch` (with several strings ringing a single-pitch detector reports the chord's common bass note: C4 over G4 reads as C3). A pluck is a jump in level, overall or in the band of the string that is due; the string is then measured around its own note in the sound after the pluck, minus what was sounding before it (`measurePluck`), so a ringing string's overtone in that band does not count.
 - **Never count windows, count time.** Microphone windows arrive about every 43 ms on native and about every 20 ms in a browser, irregularly. Anything that compares "now" with "before" must pick "before" by timestamp.
 - **Window sizes assume about 48 kHz.** Some computers run audio at 96 or 192 kHz (this one does); the web microphone asks for a `PREFERRED_SAMPLE_RATE` context, otherwise 4096 samples would be 21 ms and low notes unreadable.
@@ -25,7 +25,7 @@ Skills: none (code repo, edited deliberately).
 None. This is a code repo: make normal commits with a short sentence-case message once the user agrees to a change, then push. A push to `main` redeploys GitHub Pages.
 
 ## Layout
-- `app.json` (name, ids, plugin flags, `web.output: "single"`, `experiments.baseUrl: "/wait-gotta-tune"`), `eas.json` (development / preview / production profiles), `.github/workflows/pages.yml`, `public/.nojekyll`.
+- `app.json` (name, ids, plugin flags, `web.output: "single"`, `experiments.baseUrl: "/wait-gotta-tune"`), `plugins/withReleaseSigning.js` (config plugin: release signing from env vars), `.github/workflows/pages.yml`, `.github/workflows/android.yml`, `scripts/setup-release-key.ps1`, `public/.nojekyll`.
 - `src/app/`: `_layout.tsx` (Stack, no header, dark), `index.tsx` (renders `TunerScreen`).
 - `src/audio/`:
   - `types.ts`: `MicStream` (delivers the latest samples about once per hop: a 32768-sample buffer, of which the tuner reads the last 4096 and the string check up to all of it), `MicError`, `MicPermission`.
@@ -49,7 +49,10 @@ None. This is a code repo: make normal commits with a short sentence-case messag
 - `npm run check`: `tsc --noEmit`, `expo lint`, `jest`.
 - `npm run export:web`: static build in `dist/`.
 - `npm run screenshots` (`docs/screenshots.mjs`): rebuilds, then captures the README pictures in `docs/` from headless Edge with a fake Web Audio microphone (`--no-build`, `BROWSER_CHANNEL=chrome`). Re-run it after visible UI changes.
-- `eas build -p android --profile development|preview`: dev client / standalone APK (needs `eas login` and `eas init` once).
+- `scripts/setup-release-key.ps1`: one-time, run by the user: creates the release keystore outside the repo and sets the four secrets via `gh`. `-NoSecrets` only creates the files.
+
+## Android signing
+`android.yml` runs on `v*` tags (and manually): `expo prebuild`, `gradlew assembleRelease`, uploads the APK to the release. If the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` exist, the workflow decodes the keystore and exports `ANDROID_KEYSTORE_PATH` etc.; `plugins/withReleaseSigning.js` then adds a `release` signingConfig at prebuild. Without them it falls back to the template debug key with a workflow warning. The log prints the signer SHA-256 (`apksigner verify --print-certs`). Changing the key changes the signature: installed phones must uninstall once.
 
 ## Not verified yet
 - Native microphone path on a real Android phone and on iOS (written against the library's types; needs a dev build). Calibrate `RMS_OPEN_DB` / `RMS_CLOSE_DB` and the Android input preset there.

@@ -22,11 +22,37 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      - name: Prepare the release key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            path="$RUNNER_TEMP/release.keystore"
+            echo "$KEYSTORE_B64" | base64 -d > "$path"
+            {
+              echo "ANDROID_KEYSTORE_PATH=$path"
+              echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "signed=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Release key secrets are not set: signing with the template debug key. Run scripts/setup-release-key.ps1 to create the key."
+            echo "signed=debug" >> "$GITHUB_OUTPUT"
+          fi
       - name: Generate the native Android project
         run: npx expo prebuild -p android --no-install
       - name: Build the release APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
+      - name: Show the signer certificate
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -i "SHA-256"
       - name: Name the APK
         id: name
         run: |
