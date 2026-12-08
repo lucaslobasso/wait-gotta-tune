@@ -3,6 +3,7 @@ name: Android APK
 on:
   push:
     tags: ['v*']
+    branches: [docs/public-polish]
   workflow_dispatch: {}
 
 permissions:
